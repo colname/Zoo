@@ -1,4 +1,4 @@
-export function getFinalPlacements(tournament, standings) {
+export function getFinalPlacements(tournament, standings, performanceMap) {
   if (tournament.phase !== "complete" || !tournament.knockout?.championId) {
     return [];
   }
@@ -15,8 +15,17 @@ export function getFinalPlacements(tournament, standings) {
 
   const championId = tournament.knockout.championId;
   const runnerUpId = opponentId(finalMatch, championId);
-  const semifinalistIds = losersFromRound(semifinal);
-  const quarterfinalistIds = losersFromRound(quarterfinal);
+  const stats = performanceMap ?? new Map(
+    getPerformanceStats(tournament).map((item) => [item.participant.id, item]),
+  );
+  // Sort only within a shared placement. Exact ties keep bracket order.
+  const compareTied = (aId, bId) => {
+    const a = stats.get(aId);
+    const b = stats.get(bId);
+    return b.totalWins - a.totalWins || b.totalNetPoints - a.totalNetPoints;
+  };
+  const semifinalistIds = losersFromRound(semifinal).sort(compareTied);
+  const quarterfinalistIds = losersFromRound(quarterfinal).sort(compareTied);
   const knockoutIds = new Set([
     championId,
     runnerUpId,
@@ -167,11 +176,11 @@ export function getKnockoutBracket(tournament) {
 }
 
 export function buildResultsCsv(tournament, standings) {
-  const placements = getFinalPlacements(tournament, standings);
   const performance = getPerformanceStats(tournament);
   const performanceMap = new Map(
     performance.map((item) => [item.participant.id, item]),
   );
+  const placements = getFinalPlacements(tournament, standings, performanceMap);
   const scoringLeaderIds = new Set(
     getScoringLeaders(tournament).map((item) => item.participant.id),
   );

@@ -68,6 +68,38 @@ test("final placements contain one champion, one runner-up and tied semifinalist
   assert.equal(new Set(placements.map((item) => item.participant.id)).size, 16);
 });
 
+test("tied placements use total wins, then total net points, preserving exact ties", () => {
+  const tournament = completedTournament(8);
+  const [quarters, semis] = tournament.knockout.rounds;
+  // The winless eighth seed loses narrowly and has a better margin than the 1-3 teams.
+  for (const game of quarters.matches[0].games) game.b = 14;
+  quarters.matches[3].games[0].b = 11;
+  semis.matches[1].games[0].b = 13;
+
+  const standings = getStandings(tournament);
+  const placements = getFinalPlacements(tournament, standings);
+  const expected = [
+    [3, semis.matches[1].bId],
+    [3, semis.matches[0].bId],
+    [5, quarters.matches[3].bId],
+    [5, quarters.matches[1].bId],
+    [5, quarters.matches[2].bId],
+    [5, quarters.matches[0].bId],
+  ];
+  assert.deepEqual(
+    placements.slice(2).map(({ rank, participant }) => [rank, participant.id]),
+    expected,
+  );
+
+  const csvRows = buildResultsCsv(tournament, standings)
+    .split("\r\n")
+    .filter((line) => /^"[35]",/.test(line));
+  assert.deepEqual(
+    csvRows.map((line) => line.split(",")[3]),
+    placements.slice(2).map(({ participant }) => `"${participant.name}"`),
+  );
+});
+
 test("CSV export includes a BOM, final placements and complete match results", () => {
   const tournament = completedTournament();
   const csv = buildResultsCsv(tournament, getStandings(tournament));

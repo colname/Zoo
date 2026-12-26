@@ -18,7 +18,7 @@ import {
   recordText,
   scoreText,
   signedNumber,
-} from "./results.js";
+} from "./results.js?v=tied-placements";
 import { parseRosterText } from "./roster.js";
 
 const STORAGE_KEY = "zoo-swiss-tournament-v2";
@@ -651,11 +651,11 @@ function renderScoreSide(match, game, gameIndex, side, participant) {
 function renderCompletion(participantMap) {
   const champion = participantMap.get(tournament.knockout.championId);
   const standings = getStandings(tournament);
-  const placements = getFinalPlacements(tournament, standings);
   const performance = getPerformanceStats(tournament);
   const performanceMap = new Map(
     performance.map((item) => [item.participant.id, item]),
   );
+  const placements = getFinalPlacements(tournament, standings, performanceMap);
   const championStats = performanceMap.get(champion.id);
   const runnerUp = placements.find((placement) => placement.rank === 2)?.participant;
   const runnerUpStats = performanceMap.get(runnerUp?.id);
@@ -1633,12 +1633,12 @@ function buildResultsCanvas(value, standings) {
   const participantMap = new Map(
     value.participants.map((participant) => [participant.id, participant]),
   );
-  const placements = getFinalPlacements(value, standings);
-  const champion = placements.find((placement) => placement.rank === 1)?.participant;
-  const runnerUp = placements.find((placement) => placement.rank === 2)?.participant;
   const performanceMap = new Map(
     getPerformanceStats(value).map((item) => [item.participant.id, item]),
   );
+  const placements = getFinalPlacements(value, standings, performanceMap);
+  const champion = placements.find((placement) => placement.rank === 1)?.participant;
+  const runnerUp = placements.find((placement) => placement.rank === 2)?.participant;
   const scoringLeaders = getScoringLeaders(value);
   const resultRows =
     placements.length > 0
